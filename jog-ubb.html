@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UBB Outdoor Logger - Aplikasi Log Perjalanan Outdoor</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+            --gray: #95a5a6;
+            --ubb-blue: #0066a1;
+            --ubb-yellow: #f2b705;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--ubb-blue), #003b63);
+            color: white;
+            padding: 20px 0;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .logo img {
+            height: 50px;
+        }
+        
+        .logo h1 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        
+        .logo span {
+            color: var(--ubb-yellow);
+        }
+        
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 15px;
+        }
+        
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 8px 12px;
+            border-radius: 20px;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        nav a:hover, nav a.active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 25px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        #map {
+            height: 500px;
+            border-radius: 15px;
+            overflow: hidden;
+            width: 100%;
+            min-height: 400px;
+            position: relative;
+        }
+        
+        .leaflet-container {
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 15px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #27ae60;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .btn-accent {
+            background: var(--accent);
+            color: white;
+        }
+        
+        .btn-accent:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+        
+        .btn-ubb {
+            background: var(--ubb-blue);
+            color: white;
+        }
+        
+        .btn-ubb:hover {
+            background: #004d80;
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            background: var(--gray);
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        
+        .stat-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--ubb-blue);
+            margin: 5px 0;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: var(--gray);
+        }
+        
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 8px;
+        }
+        
+        .history-item:hover {
+            background: #f8f9fa;
+            transform: translateX(5px);
+        }
+        
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        
+        .history-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .new-badge {
+            background-color: var(--primary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            animation: pulse 2s infinite;
+        }
+        
+        .history-details {
+            display: flex;
+            justify-content: space-between;
+            color: var(--gray);
+            font-size: 14px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 400px;
+            max-width: 90%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--ubb-blue);
+        }
+        
+        .close {
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--gray);
+            transition: color 0.3s;
+        }
+        
+        .close:hover {
+            color: var(--accent);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: var(--ubb-blue);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(0,102,161,0.2);
+        }
+        
+        .save-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: var(--dark);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 3000;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .toast.success {
+            background: var(--primary);
+        }
+        
+        .toast.error {
+            background: var(--accent);
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--gray);
+            font-size: 14px;
+        }
+        
+        .ubb-marker {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--ubb-blue);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+        }
+        
+        .ubb-marker i {
+            transform: rotate(45deg);
+        }
+        
+        /* Login Styles */
+        .login-logo {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 48px;
+            color: var(--ubb-yellow);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            margin-left: 10px;
+        }
+        
+        .history-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .empty-history {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--gray);
+        }
+        
+        .empty-history i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+        
+        .track-info-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .track-info-item {
+            text-align: center;
+        }
+        
+        .track-info-value {
+            font-weight: bold;
+            color: var(--ubb-blue);
+            font-size: 16px;
+        }
+        
+        .track-info-label {
+            font-size: 12px;
+            color: var(--gray);
+        }
+        
+        /* View Toggle */
+        .view-container {
+            display: none;
+        }
+        
+        .view-container.active {
+            display: block;
+        }
+        
+        .loading-map {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 500px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        /* Animations */
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        @keyframes highlightPulse {
+            0% { background-color: white; }
+            50% { background-color: rgba(46, 204, 113, 0.1); }
+            100% { background-color: white; }
+        }
+        
+        .track-start {
+            background: #2ecc71;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+        }
+        
+        .track-end {
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            nav {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            nav ul {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .controls {
+                justify-content: center;
+            }
+            
+            #map {
+                height: 400px;
+            }
+            
+            .track-info-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .card {
+                padding: 15px;
+            }
+            
+            .btn {
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+            
+            .controls {
+                gap: 5px;
+            }
+            
+            #map {
+                height: 350px;
+            }
+        }
+        
+        /* Scrollbar Styling */
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .history-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .history-list::-webkit-scrollbar-thumb {
+            background: var(--ubb-blue);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal" style="display: flex;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Login ke UBB Outdoor Logger</h3>
+                <span class="close" onclick="closeLoginModal()">&times;</span>
+            </div>
+            <div class="login-logo">
+                <i class="fas fa-route"></i>
+            </div>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" class="form-control" placeholder="Masukkan username" value="ubb">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" class="form-control" placeholder="Masukkan password" value="123">
+            </div>
+            <div class="save-actions">
+                <button class="btn" onclick="closeLoginModal()">Batal</button>
+                <button class="btn btn-primary" onclick="login()">Masuk</button>
+            </div>
+            <p style="text-align: center; margin-top: 20px; color: var(--gray); font-size: 14px;">
+                Demo: username: <strong>ubb</strong>, password: <strong>123</strong>
+            </p>
+        </div>
+    </div>
+    
+    <!-- Main Content (hidden until login) -->
+    <div id="mainContent" style="display: none;">
+        <header>
+            <div class="container">
+                <div class="header-content">
+                    <div class="logo">
+                        <i class="fas fa-route fa-2x" style="color: var(--ubb-yellow);"></i>
+                        <div>
+                            <h1>UBB <span>Outdoor</span> Logger</h1>
+                            <p id="userGreeting">Aplikasi Log Perjalanan untuk Mahasiswa</p>
+                        </div>
+                    </div>
+                    <nav>
+                        <ul>
+                            <li><a href="#" class="active" onclick="showView('mapView')"><i class="fas fa-map-marked-alt"></i> Rekam Perjalanan</a></li>
+                            <li><a href="#" onclick="showView('historyView')"><i class="fas fa-history"></i> Riwayat</a></li>
+                            <li><a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Keluar</a></li>
+                        </ul>
+                        <div class="user-info" id="userInfo">
+                            <i class="fas fa-user-circle"></i>
+                            <span id="currentUser">Guest</span>
+                        </div>
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <div class="container">
+            <!-- Map View -->
+            <div id="mapView" class="view-container active">
+                <div class="main-content">
+                    <div class="left-column">
+                        <div class="card">
+                            <div class="card-header">
+                                <h2 class="card-title">Peta Universitas Bangka Belitung</h2>
+                                <div class="controls">
+                                    <button id="centerMapBtn" class="btn btn-ubb">
+                                        <i class="fas fa-crosshairs"></i> Ke UBB
+                                    </button>
+                                    <button id="startBtn" class="btn btn-primary">
+                                        <i class="fas fa-play"></i> Mulai
+                                    </button>
+                                    <button id="stopBtn" class="btn btn-accent" disabled>
+                                        <i class="fas fa-stop"></i> Berhenti
+                                    </button>
+                                    <button id="saveBtn" class="btn btn-secondary" disabled>
+                                        <i class="fas fa-save"></i> Simpan
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="map">
+                                <!-- Loading indicator akan ditampilkan sementara -->
+                                <div id="mapLoading" class="loading-map">
+                                    <i class="fas fa-spinner fa-spin fa-3x" style="color: var(--ubb-blue);"></i>
+                                    <p>Memuat peta...</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header">
+                                <h2 class="card-title">Statistik Perjalanan</h2>
+                            </div>
+                            <div class="stats">
+                                <div class="stat-box">
+                                    <div class="stat-label">Jarak Tempuh</div>
+                                    <div class="stat-value" id="distance">0 km</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Durasi</div>
+                                    <div class="stat-value" id="duration">00:00:00</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Poin Terekam</div>
+                                    <div class="stat-value" id="points">0</div>
+                                </div>
+                                <div class="stat-box">
+                                    <div class="stat-label">Kecepatan</div>
+                                    <div class="stat-value" id="speed">0 km/jam</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="right-column">
+                        <div class="card">
+                            <div class="card-header">
+                                <h2 class="card-title">Riwayat Terbaru</h2>
+                                <button id="refreshHistoryBtn" class="btn btn-ubb">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                            <div class="history-list" id="historyList">
+                                <!-- History akan dimuat otomatis -->
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header">
+                                <h2 class="card-title">Informasi Aplikasi</h2>
+                            </div>
+                            <p>Aplikasi Log Perjalanan Outdoor UBB dirancang untuk membantu mahasiswa mencatat dan menganalisis aktivitas hiking dan bersepeda mereka.</p>
+                            <br>
+                            <p>Fitur:</p>
+                            <ul style="padding-left: 20px; margin-top: 10px;">
+                                <li>Rekam rute perjalanan secara real-time</li>
+                                <li>Simpan dan lihat riwayat perjalanan</li>
+                                <li>Statistik jarak, durasi, dan kecepatan</li>
+                                <li>Login untuk penyimpanan data pribadi</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- History View -->
+            <div id="historyView" class="view-container">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Riwayat Perjalanan Lengkap</h2>
+                        <div class="history-actions">
+                            <button id="refreshAllHistoryBtn" class="btn btn-ubb">
+                                <i class="fas fa-sync-alt"></i> Segarkan
+                            </button>
+                            <button id="deleteAllHistoryBtn" class="btn btn-accent">
+                                <i class="fas fa-trash"></i> Hapus Semua
+                            </button>
+                        </div>
+                    </div>
+                    <div class="history-list" id="fullHistoryList">
+                        <!-- Full history akan dimuat di sini -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Save Track Modal -->
+        <div id="saveModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Simpan Perjalanan</h3>
+                    <span class="close" onclick="closeSaveModal()">&times;</span>
+                </div>
+                <div class="form-group">
+                    <label for="trackName">Nama Perjalanan</label>
+                    <input type="text" id="trackName" class="form-control" placeholder="Mis: Hiking Gunung Maras, 15 Sept 2025">
+                </div>
+                <div class="form-group">
+                    <label for="trackDescription">Deskripsi (opsional)</label>
+                    <textarea id="trackDescription" class="form-control" rows="3" placeholder="Deskripsi perjalanan..."></textarea>
+                </div>
+                <div class="track-info-grid">
+                    <div class="track-info-item">
+                        <div class="track-info-value" id="modalDistance">0 km</div>
+                        <div class="track-info-label">Jarak</div>
+                    </div>
+                    <div class="track-info-item">
+                        <div class="track-info-value" id="modalDuration">00:00:00</div>
+                        <div class="track-info-label">Durasi</div>
+                    </div>
+                    <div class="track-info-item">
+                        <div class="track-info-value" id="modalPoints">0</div>
+                        <div class="track-info-label">Poin</div>
+                    </div>
+                    <div class="track-info-item">
+                        <div class="track-info-value" id="modalAvgSpeed">0 km/jam</div>
+                        <div class="track-info-label">Rata-rata</div>
+                    </div>
+                </div>
+                <div class="save-actions">
+                    <button class="btn" onclick="closeSaveModal()">Batal</button>
+                    <button class="btn btn-primary" onclick="saveTrack()">Simpan</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Toast Notification -->
+        <div id="toast" class="toast">
+            <i class="fas fa-check-circle"></i>
+            <span id="toastMessage"></span>
+        </div>
+
+        <div class="footer">
+            <p>&copy; 2025 Universitas Bangka Belitung - Aplikasi Log Perjalanan Outdoor</p>
+            <p>Dibuat untuk mendukung aktivitas outdoor mahasiswa UBB</p>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Variabel global
+        let map, currentPolyline, watchId;
+        let points = [];
+        let startTime = null;
+        let timerInterval = null;
+        let isRecording = false;
+        let currentUser = null;
+        let userTracks = [];
+        let mapInitialized = false;
+        
+        // Koordinat Universitas Bangka Belitung
+        const UBB_COORDS = [-2.127931, 106.115288];
+        
+        // Inisialisasi aplikasi
+        function initApp() {
+            // Cek jika user sudah login dari localStorage
+            const savedUser = localStorage.getItem('ubbOutdoorUser');
+            if (savedUser) {
+                try {
+                    const user = JSON.parse(savedUser);
+                    loginSuccess(user);
+                    document.getElementById('loginModal').style.display = 'none';
+                } catch (e) {
+                    console.error('Error parsing user data:', e);
+                    showLoginModal();
+                }
+            } else {
+                showLoginModal();
+            }
+            
+            // Setup event listeners
+            setupEventListeners();
+        }
+        
+        // Fungsi login
+        function login() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            
+            // Demo credentials
+            if (username === 'ubb' && password === '123') {
+                const user = {
+                    username: username,
+                    name: 'Mahasiswa UBB',
+                    loginTime: new Date().toISOString()
+                };
+                
+                loginSuccess(user);
+                localStorage.setItem('ubbOutdoorUser', JSON.stringify(user));
+                showToast('Login berhasil!', 'success');
+                closeLoginModal();
+            } else {
+                showToast('Username atau password salah!', 'error');
+            }
+        }
+        
+        function loginSuccess(user) {
+            currentUser = user;
+            document.getElementById('mainContent').style.display = 'block';
+            document.getElementById('currentUser').textContent = user.username;
+            document.getElementById('userGreeting').textContent = `Selamat datang, ${user.name}!`;
+            
+            // Load user tracks
+            loadUserTracks();
+            
+            // Initialize map after a short delay to ensure container is ready
+            setTimeout(() => {
+                if (document.getElementById('mapView').classList.contains('active')) {
+                    initMap();
+                }
+            }, 300);
+        }
+        
+        function logout() {
+            if (confirm('Apakah Anda yakin ingin keluar?')) {
+                // Stop recording if active
+                if (isRecording) {
+                    stopRecording();
+                }
+                
+                localStorage.removeItem('ubbOutdoorUser');
+                currentUser = null;
+                document.getElementById('mainContent').style.display = 'none';
+                showLoginModal();
+                showToast('Anda telah keluar', 'success');
+            }
+        }
+        
+        function showLoginModal() {
+            document.getElementById('loginModal').style.display = 'flex';
+        }
+        
+        function closeLoginModal() {
+            document.getElementById('loginModal').style.display = 'none';
+        }
+        
+        function showView(viewId) {
+            // Sembunyikan semua view
+            document.querySelectorAll('.view-container').forEach(view => {
+                view.classList.remove('active');
+            });
+            
+            // Tampilkan view yang dipilih
+            document.getElementById(viewId).classList.add('active');
+            
+            // Update navigasi aktif
+            document.querySelectorAll('nav a').forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            // Update active nav link
+            const navLinks = document.querySelectorAll('nav a');
+            if (viewId === 'mapView') {
+                navLinks[0].classList.add('active');
+                
+                // Initialize map if not already initialized
+                if (!mapInitialized) {
+                    setTimeout(() => {
+                        initMap();
+                    }, 100);
+                } else {
+                    // If map already exists, fix its size
+                    setTimeout(() => {
+                        if (map) {
+                            map.invalidateSize();
+                        }
+                    }, 100);
+                }
+            } else if (viewId === 'historyView') {
+                navLinks[1].classList.add('active');
+                loadFullHistory();
+            }
+        }
+        
+        // Inisialisasi peta - PERBAIKAN UTAMA DI SINI
+        function initMap() {
+            // Sembunyikan loading indicator
+            const mapLoading = document.getElementById('mapLoading');
+            if (mapLoading) {
+                mapLoading.style.display = 'none';
+            }
+            
+            // Hapus peta lama jika ada
+            if (map) {
+                map.remove();
+                map = null;
+            }
+            
+            // Pastikan container map ada
+            const mapContainer = document.getElementById('map');
+            if (!mapContainer) {
+                console.error('Map container not found!');
+                showToast('Error: Container peta tidak ditemukan', 'error');
+                return;
+            }
+            
+            // Pastikan container memiliki ukuran yang tepat
+            mapContainer.style.display = 'block';
+            
+            try {
+                // Inisialisasi peta baru
+                map = L.map('map').setView(UBB_COORDS, 15);
+                
+                // Tambahkan tile layer
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                    maxZoom: 19,
+                    minZoom: 3
+                }).addTo(map);
+                
+                // Tambahkan marker untuk UBB
+                const ubbIcon = L.divIcon({
+                    className: 'ubb-marker',
+                    html: '<i class="fas fa-university"></i>',
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 30]
+                });
+                
+                L.marker(UBB_COORDS, {icon: ubbIcon})
+                    .addTo(map)
+                    .bindPopup('<b>Universitas Bangka Belitung</b><br>Kampus Terpadu Balunijuk')
+                    .openPopup();
+                
+                // Tambahkan beberapa marker penting di sekitar UBB
+                const places = [
+                    {
+                        coords: [-2.1285, 106.1168],
+                        name: "Gedung Rektorat UBB",
+                        icon: "fa-building"
+                    },
+                    {
+                        coords: [-2.1270, 106.1142],
+                        name: "Perpustakaan UBB",
+                        icon: "fa-book"
+                    },
+                    {
+                        coords: [-2.1265, 106.1173],
+                        name: "Lapangan Olahraga UBB",
+                        icon: "fa-futbol"
+                    }
+                ];
+                
+                places.forEach(place => {
+                    const icon = L.divIcon({
+                        className: 'ubb-marker',
+                        html: `<i class="fas ${place.icon}"></i>`,
+                        iconSize: [25, 25],
+                        iconAnchor: [12, 25]
+                    });
+                    
+                    L.marker(place.coords, {icon: icon})
+                        .addTo(map)
+                        .bindPopup(`<b>${place.name}</b>`);
+                });
+                
+                // Coba dapatkan lokasi pengguna
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const lat = position.coords.latitude;
+                            const lng = position.coords.longitude;
+                            map.setView([lat, lng], 15);
+                        },
+                        (error) => {
+                            console.log('Geolocation tidak tersedia atau ditolak:', error);
+                            // Tetap tampilkan peta dengan lokasi UBB
+                        }
+                    );
+                }
+                
+                mapInitialized = true;
+                
+                // Fix map size after initialization
+                setTimeout(() => {
+                    if (map) {
+                        map.invalidateSize();
+                    }
+                }, 300);
+                
+                console.log('Peta berhasil diinisialisasi');
+                
+            } catch (error) {
+                console.error('Error initializing map:', error);
+                showToast('Error memuat peta. Periksa koneksi internet.', 'error');
+                
+                // Tampilkan kembali loading indicator dengan pesan error
+                if (mapLoading) {
+                    mapLoading.style.display = 'flex';
+                    mapLoading.innerHTML = `
+                        <i class="fas fa-exclamation-triangle fa-3x" style="color: var(--accent);"></i>
+                        <p>Gagal memuat peta</p>
+                        <button class="btn btn-primary" onclick="initMap()">
+                            <i class="fas fa-redo"></i> Coba Lagi
+                        </button>
+                    `;
+                }
+            }
+        }
+        
+        // Setup window resize handler untuk peta
+        function setupMapResizeHandler() {
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(() => {
+                    if (map && mapInitialized) {
+                        map.invalidateSize();
+                    }
+                }, 250);
+            });
+        }
+        
+        // Mulai merekam perjalanan
+        function startRecording() {
+            if (!currentUser) {
+                showToast('Silakan login terlebih dahulu', 'error');
+                return;
+            }
+            
+            if (!navigator.geolocation) {
+                showToast('Browser tidak mendukung GPS', 'error');
+                return;
+            }
+            
+            if (!map || !mapInitialized) {
+                showToast('Peta belum siap. Tunggu sebentar.', 'error');
+                return;
+            }
+            
+            // Reset state
+            points = [];
+            if (currentPolyline) {
+                map.removeLayer(currentPolyline);
+                currentPolyline = null;
+            }
+            
+            // Update UI
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('saveBtn').disabled = true;
+            isRecording = true;
+            
+            // Reset statistik
+            document.getElementById('distance').textContent = '0 km';
+            document.getElementById('points').textContent = '0';
+            document.getElementById('speed').textContent = '0 km/jam';
+            
+            // Mulai timer
+            startTime = new Date();
+            updateTimer();
+            timerInterval = setInterval(updateTimer, 1000);
+            
+            // Setup tracking
+            watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
+                    const speed = position.coords.speed || 0;
+                    
+                    // Tambahkan titik baru
+                    points.push({ lat, lng, time: new Date(), accuracy, speed });
+                    
+                    // Update statistik
+                    document.getElementById('points').textContent = points.length;
+                    document.getElementById('speed').textContent = `${(speed * 3.6).toFixed(1)} km/jam`;
+                    
+                    // Hitung jarak
+                    let distance = 0;
+                    for (let i = 1; i < points.length; i++) {
+                        distance += calculateDistance(
+                            points[i-1].lat, points[i-1].lng,
+                            points[i].lat, points[i].lng
+                        );
+                    }
+                    document.getElementById('distance').textContent = `${distance.toFixed(2)} km`;
+                    
+                    // Gambar polyline di peta
+                    if (currentPolyline) {
+                        map.removeLayer(currentPolyline);
+                    }
+                    
+                    const latLngs = points.map(point => [point.lat, point.lng]);
+                    currentPolyline = L.polyline(latLngs, { 
+                        color: '#2ecc71', 
+                        weight: 5,
+                        opacity: 0.8,
+                        lineJoin: 'round'
+                    }).addTo(map);
+                    
+                    // Pusatkan peta ke posisi terbaru
+                    map.setView([lat, lng]);
+                },
+                (error) => {
+                    console.error('Error watching position:', error);
+                    if (error.code === 1) {
+                        showToast('Izin lokasi ditolak. Izinkan akses lokasi di pengaturan browser.', 'error');
+                    } else {
+                        showToast('Error mendapatkan lokasi GPS', 'error');
+                    }
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+        
+        // Berhenti merekam
+        function stopRecording() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            
+            if (timerInterval !== null) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            
+            // Update UI
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('saveBtn').disabled = points.length === 0;
+            isRecording = false;
+        }
+        
+        // Tampilkan modal penyimpanan
+        function showSaveModal() {
+            if (points.length === 0) {
+                showToast('Tidak ada data perjalanan untuk disimpan', 'error');
+                return;
+            }
+            
+            // Update modal stats
+            document.getElementById('modalDistance').textContent = document.getElementById('distance').textContent;
+            document.getElementById('modalDuration').textContent = document.getElementById('duration').textContent;
+            document.getElementById('modalPoints').textContent = document.getElementById('points').textContent;
+            
+            // Calculate average speed
+            let totalSpeed = 0;
+            let speedCount = 0;
+            points.forEach(point => {
+                if (point.speed > 0) {
+                    totalSpeed += point.speed;
+                    speedCount++;
+                }
+            });
+            const avgSpeed = speedCount > 0 ? (totalSpeed / speedCount) * 3.6 : 0;
+            document.getElementById('modalAvgSpeed').textContent = `${avgSpeed.toFixed(1)} km/jam`;
+            
+            document.getElementById('saveModal').style.display = 'flex';
+        }
+        
+        function closeSaveModal() {
+            document.getElementById('saveModal').style.display = 'none';
+            document.getElementById('trackName').value = '';
+            document.getElementById('trackDescription').value = '';
+        }
+        
+        // Simpan track ke localStorage - VERSI DIPERBAIKI
+        async function saveTrack() {
+            if (!currentUser) {
+                showToast('Silakan login terlebih dahulu', 'error');
+                return;
+            }
+
+            const trackName = document.getElementById('trackName').value.trim();
+            if (!trackName) {
+                showToast('Harap beri nama untuk perjalanan ini', 'error');
+                document.getElementById('trackName').focus();
+                return;
+            }
+
+            try {
+                // Buat objek track
+                const track = {
+                    id: Date.now(),
+                    name: trackName,
+                    description: document.getElementById('trackDescription').value,
+                    points: points,
+                    distance: parseFloat(document.getElementById('distance').textContent),
+                    duration: document.getElementById('duration').textContent,
+                    date: new Date().toISOString(),
+                    user: currentUser.username,
+                    isNew: true // Tambahkan flag untuk track baru
+                };
+
+                // Tambahkan ke userTracks
+                userTracks.unshift(track);
+                
+                // Simpan ke localStorage
+                localStorage.setItem(`ubbTracks_${currentUser.username}`, JSON.stringify(userTracks));
+                
+                showToast('Perjalanan berhasil disimpan!', 'success');
+                closeSaveModal();
+                
+                // Reset UI state
+                document.getElementById('saveBtn').disabled = true;
+                
+                // Reset data perjalanan
+                points = [];
+                if (currentPolyline) {
+                    map.removeLayer(currentPolyline);
+                    currentPolyline = null;
+                }
+                
+                // Reset statistik
+                document.getElementById('distance').textContent = '0 km';
+                document.getElementById('duration').textContent = '00:00:00';
+                document.getElementById('points').textContent = '0';
+                document.getElementById('speed').textContent = '0 km/jam';
+                
+                // Update tampilan riwayat SECARA REAL-TIME
+                updateHistoryDisplay();
+                
+                // Jika sedang di view History, update juga tampilan penuh
+                if (document.getElementById('historyView').classList.contains('active')) {
+                    loadFullHistory();
+                }
+                
+                // Beri animasi pada riwayat terbaru
+                highlightNewTrack(track.id);
+                
+                // Tampilkan notifikasi bahwa riwayat telah diperbarui
+                setTimeout(() => {
+                    showToast('Riwayat telah diperbarui dengan data terbaru', 'success');
+                }, 500);
+                
+
+            } catch (error) {
+                console.error('Error saving track:', error);
+                showToast('Error menyimpan perjalanan', 'error');
+            }
+        }
+        
+        // Fungsi untuk memberikan efek highlight pada track yang baru disimpan
+        function highlightNewTrack(trackId) {
+            const historyList = document.getElementById('historyList');
+            const historyItems = historyList.querySelectorAll('.history-item');
+            
+            if (historyItems.length > 0) {
+                const firstItem = historyItems[0];
+                firstItem.style.animation = 'none';
+                firstItem.offsetHeight; // Trigger reflow
+                firstItem.style.animation = 'highlightPulse 1s ease-in-out 2';
+                
+                // Tambahkan indikator "BARU" jika item adalah yang pertama
+                const trackNameElement = firstItem.querySelector('.history-name');
+                if (trackNameElement) {
+                    const trackNameText = trackNameElement.textContent.replace(' BARU', '').trim();
+                    trackNameElement.innerHTML = `${trackNameText} <span class="new-badge">BARU</span>`;
+                    
+                    // Hapus badge setelah 5 detik
+                    setTimeout(() => {
+                        const badge = firstItem.querySelector('.new-badge');
+                        if (badge) {
+                            badge.remove();
+                        }
+                    }, 5000);
+                }
+            }
+        }
+        
+        // Load history dari localStorage
+        function loadUserTracks() {
+            if (!currentUser) return;
+            
+            try {
+                const savedTracks = localStorage.getItem(`ubbTracks_${currentUser.username}`);
+                if (savedTracks) {
+                    userTracks = JSON.parse(savedTracks);
+                    updateHistoryDisplay();
+                } else {
+                    userTracks = [];
+                }
+            } catch (e) {
+                console.error('Error loading tracks:', e);
+                userTracks = [];
+                showToast('Error memuat riwayat perjalanan', 'error');
+            }
+        }
+        
+        // Fungsi untuk menghitung waktu yang telah berlalu
+        function getTimeAgo(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffSec = Math.floor(diffMs / 1000);
+            const diffMin = Math.floor(diffSec / 60);
+            const diffHour = Math.floor(diffMin / 60);
+            const diffDay = Math.floor(diffHour / 24);
+            
+            if (diffDay > 0) {
+                return `${diffDay} hari yang lalu`;
+            } else if (diffHour > 0) {
+                return `${diffHour} jam yang lalu`;
+            } else if (diffMin > 0) {
+                return `${diffMin} menit yang lalu`;
+            } else {
+                return 'Baru saja';
+            }
+        }
+        
+        // Fungsi untuk menyalin ke clipboard
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text)
+                .then(() => showToast('Teks perjalanan disalin ke clipboard', 'success'))
+                .catch(err => {
+                    console.error('Failed to copy: ', err);
+                    showToast('Gagal menyalin teks', 'error');
+                });
+        }
+        
+        // Fungsi untuk berbagi track
+        function shareTrack(trackId) {
+            const track = userTracks.find(t => t.id === trackId);
+            if (!track) {
+                showToast('Perjalanan tidak ditemukan', 'error');
+                return;
+            }
+            
+            const shareText = `Perjalanan "${track.name}" - ${track.distance} km dalam ${track.duration} pada ${new Date(track.date).toLocaleDateString('id-ID')}`;
+            
+            // Coba Web Share API jika tersedia
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Perjalanan UBB Outdoor Logger',
+                    text: shareText,
+                    url: window.location.href
+                })
+                .then(() => showToast('Berhasil berbagi perjalanan', 'success'))
+                .catch(error => {
+                    console.log('Error sharing:', error);
+                    // Fallback ke clipboard
+                    copyToClipboard(shareText);
+                });
+            } else {
+                // Fallback ke clipboard
+                copyToClipboard(shareText);
+            }
+        }
+        
+        function loadFullHistory() {
+            const fullHistoryList = document.getElementById('fullHistoryList');
+            if (!userTracks || userTracks.length === 0) {
+                fullHistoryList.innerHTML = `
+                    <div class="empty-history">
+                        <i class="fas fa-history"></i>
+                        <h3>Belum ada riwayat perjalanan</h3>
+                        <p>Mulai rekam perjalanan Anda untuk melihat riwayat di sini</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            userTracks.forEach(track => {
+                const date = new Date(track.date);
+                const formattedDate = date.toLocaleDateString('id-ID', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                // Hitung waktu yang telah berlalu sejak penyimpanan
+                const timeAgo = getTimeAgo(track.date);
+                
+                // Cek apakah track baru (dibuat dalam 5 menit terakhir)
+                const isNew = (Date.now() - track.id) < 300000; // 5 menit
+                
+                html += `
+                    <div class="history-item">
+                        <div class="history-name" onclick="viewTrackOnMap(${track.id})">
+                            ${track.name}
+                            ${isNew ? '<span class="new-badge">BARU</span>' : ''}
+                            <span style="font-size: 12px; color: var(--gray); margin-left: 10px;">(${timeAgo})</span>
+                        </div>
+                        ${track.description ? `<p style="margin-top: 5px; color: #666; font-size: 14px;">${track.description}</p>` : ''}
+                        <div class="history-details">
+                            <span><i class="fas fa-route"></i> ${track.distance} km</span>
+                            <span><i class="far fa-clock"></i> ${track.duration}</span>
+                            <span><i class="fas fa-map-pin"></i> ${track.points.length} titik</span>
+                            <span><i class="far fa-calendar"></i> ${formattedDate}</span>
+                        </div>
+                        <div style="display: flex; gap: 10px; margin-top: 10px;">
+                            <button class="btn btn-ubb" style="padding: 5px 10px; font-size: 12px;" onclick="viewTrackOnMap(${track.id})">
+                                <i class="fas fa-map"></i> Lihat di Peta
+                            </button>
+                            <button class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="shareTrack(${track.id})">
+                                <i class="fas fa-share"></i> Bagikan
+                            </button>
+                            <button class="btn btn-accent" style="padding: 5px 10px; font-size: 12px;" onclick="deleteTrack(${track.id})">
+                                <i class="fas fa-trash"></i> Hapus
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            fullHistoryList.innerHTML = html;
+        }
+        
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+            
+            if (!userTracks || userTracks.length === 0) {
+                historyList.innerHTML = `
+                    <div class="empty-history">
+                        <i class="fas fa-history"></i>
+                        <p>Belum ada riwayat perjalanan</p>
+                        <p style="font-size: 12px; margin-top: 10px;">Klik "Mulai" untuk memulai perjalanan</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Tampilkan 5 riwayat terbaru
+            const recentTracks = userTracks.slice(0, 5);
+            let html = '';
+            recentTracks.forEach((track, index) => {
+                const date = new Date(track.date);
+                const formattedDate = date.toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                // Tambahkan badge "BARU" untuk track yang baru saja dibuat (dalam 5 menit terakhir)
+                const isNew = (Date.now() - track.id) < 300000; // 5 menit
+                const newBadge = isNew ? '<span class="new-badge">BARU</span>' : '';
+                
+                html += `
+                    <div class="history-item" onclick="viewTrackOnMap(${track.id})">
+                        <div class="history-name">
+                            ${track.name}
+                            ${newBadge}
+                        </div>
+                        <div class="history-details">
+                            <span><i class="fas fa-route"></i> ${track.distance} km</span>
+                            <span><i class="far fa-clock"></i> ${track.duration}</span>
+                            <span><i class="far fa-calendar-alt"></i> ${formattedDate}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            historyList.innerHTML = html;
+        }
+        
+        function viewTrackOnMap(trackId) {
+            const track = userTracks.find(t => t.id === trackId);
+            if (!track) {
+                showToast('Perjalanan tidak ditemukan', 'error');
+                return;
+            }
+            
+            // Switch to map view
+            showView('mapView');
+            
+            // Clear current track
+            if (currentPolyline) {
+                map.removeLayer(currentPolyline);
+                currentPolyline = null;
+            }
+            
+            // Draw the track
+            const latLngs = track.points.map(point => [point.lat, point.lng]);
+            currentPolyline = L.polyline(latLngs, {
+                color: '#3498db',
+                weight: 5,
+                opacity: 0.7
+            }).addTo(map);
+            
+            // Fit bounds to show entire track
+            const bounds = L.latLngBounds(latLngs);
+            map.fitBounds(bounds, {padding: [50, 50]});
+            
+            // Add start and end markers
+            if (track.points.length > 0) {
+                const start = track.points[0];
+                const end = track.points[track.points.length - 1];
+                
+                L.marker([start.lat, start.lng], {
+                    icon: L.divIcon({
+                        className: 'track-start',
+                        html: '<i class="fas fa-play"></i>',
+                        iconSize: [25, 25]
+                    })
+                }).addTo(map).bindPopup('Titik Start');
+                
+                L.marker([end.lat, end.lng], {
+                    icon: L.divIcon({
+                        className: 'track-end',
+                        html: '<i class="fas fa-flag-checkered"></i>',
+                        iconSize: [25, 25]
+                    })
+                }).addTo(map).bindPopup('Titik Akhir');
+            }
+            
+            showToast(`Menampilkan: ${track.name}`, 'success');
+        }
+        
+        function deleteTrack(trackId) {
+            if (!confirm('Apakah Anda yakin ingin menghapus perjalanan ini?')) {
+                return;
+            }
+            
+            userTracks = userTracks.filter(t => t.id !== trackId);
+            localStorage.setItem(`ubbTracks_${currentUser.username}`, JSON.stringify(userTracks));
+            
+            loadFullHistory();
+            updateHistoryDisplay();
+            showToast('Perjalanan berhasil dihapus', 'success');
+        }
+        
+        function deleteAllHistory() {
+            if (!confirm('Apakah Anda yakin ingin menghapus SEMUA riwayat perjalanan? Tindakan ini tidak dapat dibatalkan.')) {
+                return;
+            }
+            
+            userTracks = [];
+            localStorage.removeItem(`ubbTracks_${currentUser.username}`);
+            
+            loadFullHistory();
+            updateHistoryDisplay();
+            showToast('Semua riwayat berhasil dihapus', 'success');
+        }
+        
+        // Hitung jarak antara dua titik (Haversine formula)
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Radius bumi dalam km
+            const dLat = deg2rad(lat2 - lat1);
+            const dLon = deg2rad(lon2 - lon1);
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+            return R * c; // Jarak dalam km
+        }
+        
+        function deg2rad(deg) {
+            return deg * (Math.PI/180);
+        }
+        
+        // Update timer
+        function updateTimer() {
+            if (!startTime) return;
+            
+            const now = new Date();
+            const diff = now - startTime;
+            
+            const hours = Math.floor(diff / 3600000);
+            const minutes = Math.floor((diff % 3600000) / 60000);
+            const seconds = Math.floor((diff % 60000) / 1000);
+            
+            document.getElementById('duration').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        // Tampilkan toast notifikasi
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const icon = toast.querySelector('i');
+            
+            toastMessage.textContent = message;
+            
+            // Update icon based on type
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-exclamation-circle';
+            }
+            
+            toast.className = `toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.className = 'toast';
+            }, 3000);
+        }
+        
+        // Setup Event Listeners
+        function setupEventListeners() {
+            // Map controls
+            document.getElementById('startBtn').addEventListener('click', startRecording);
+            document.getElementById('stopBtn').addEventListener('click', stopRecording);
+            document.getElementById('saveBtn').addEventListener('click', showSaveModal);
+            document.getElementById('centerMapBtn').addEventListener('click', () => {
+                if (map) {
+                    map.setView(UBB_COORDS, 15);
+                    showToast('Peta dipusatkan ke UBB', 'success');
+                }
+            });
+            
+            // History controls
+            document.getElementById('refreshHistoryBtn').addEventListener('click', () => {
+                loadUserTracks();
+                showToast('Riwayat diperbarui', 'success');
+            });
+            
+            document.getElementById('refreshAllHistoryBtn').addEventListener('click', () => {
+                loadFullHistory();
+                showToast('Riwayat lengkap diperbarui', 'success');
+            });
+            
+            document.getElementById('deleteAllHistoryBtn').addEventListener('click', deleteAllHistory);
+            
+            // Enter key untuk login
+            document.getElementById('password').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    login();
+                }
+            });
+            
+            // Enter key untuk track name
+            document.getElementById('trackName').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    saveTrack();
+                }
+            });
+            
+            // Close modals on outside click
+            window.addEventListener('click', (event) => {
+                const saveModal = document.getElementById('saveModal');
+                const loginModal = document.getElementById('loginModal');
+                
+                if (event.target === saveModal) {
+                    closeSaveModal();
+                }
+                if (event.target === loginModal) {
+                    closeLoginModal();
+                }
+            });
+            
+            // Animasi untuk stat boxes
+            const statBoxes = document.querySelectorAll('.stat-box');
+            statBoxes.forEach(box => {
+                box.addEventListener('mouseenter', () => {
+                    box.style.transform = 'translateY(-5px)';
+                    box.style.boxShadow = '0 5px 15px rgba(0,0,0,0.1)';
+                });
+                
+                box.addEventListener('mouseleave', () => {
+                    box.style.transform = 'none';
+                    box.style.boxShadow = 'none';
+                });
+            });
+            
+            // Setup map resize handler
+            setupMapResizeHandler();
+        }
+        
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
